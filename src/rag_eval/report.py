@@ -95,9 +95,7 @@ def _generation(
     else:
         # Judged against every returned context, not only the top k: the
         # generator saw all of them.
-        results["faithfulness"] = generation.faithfulness(
-            judge, answer.answer, [c.text for c in answer.contexts]
-        )
+        results["faithfulness"] = generation.faithfulness(judge, answer.answer, answer.contexts)
 
     if item.answerable:
         results["correctness"] = generation.correctness(

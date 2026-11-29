@@ -9,6 +9,7 @@ from rag_eval.judge.base import (
     Judge,
     Judgement,
 )
+from rag_eval.models import Context
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,7 @@ class Scored[J: Judgement]:
 
 
 def faithfulness(
-    judge: Judge, answer: str, contexts: Sequence[str]
+    judge: Judge, answer: str, contexts: Sequence[Context]
 ) -> Scored[FaithfulnessJudgement]:
     j = judge.ask(prompts.faithfulness(answer, contexts), FaithfulnessJudgement)
     if not j.claims:

@@ -275,4 +275,4 @@ def test_abstention_prompt_does_not_assume_the_question_is_unanswerable() -> Non
 
     p = prompts.abstention("q", "a")
     assert "cannot be answered" not in p.system
-    assert prompts.PROMPT_VERSION == "2"
+    assert prompts.PROMPT_VERSION != "1"

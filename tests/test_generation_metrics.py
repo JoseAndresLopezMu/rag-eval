@@ -5,6 +5,9 @@ import pytest
 from rag_eval.judge.base import Prompt
 from rag_eval.judge.fake import FakeJudge
 from rag_eval.metrics.generation import abstention, correctness, faithfulness
+from rag_eval.models import Context
+
+CTX = Context(rank=1, source="a.pdf", text="ctx")
 
 
 def claims(*supported: bool) -> dict[str, Any]:
@@ -18,15 +21,15 @@ def judge_returning(name: str, payload: dict[str, Any]) -> FakeJudge:
 class TestFaithfulness:
     def test_share_of_supported_claims(self) -> None:
         judge = judge_returning("faithfulness", claims(True, True, False, True))
-        assert faithfulness(judge, "a", ["ctx"]).score == 0.75
+        assert faithfulness(judge, "a", [CTX]).score == 0.75
 
     def test_fully_supported(self) -> None:
         judge = judge_returning("faithfulness", claims(True))
-        assert faithfulness(judge, "a", ["ctx"]).score == 1.0
+        assert faithfulness(judge, "a", [CTX]).score == 1.0
 
     def test_answer_without_claims_is_not_scored(self) -> None:
         judge = judge_returning("faithfulness", claims())
-        result = faithfulness(judge, "No tengo esa información.", ["ctx"])
+        result = faithfulness(judge, "No tengo esa información.", [CTX])
         assert result.score is None
         assert result.judgement.claims == []
 
@@ -37,8 +40,12 @@ class TestFaithfulness:
             seen.append(p)
             return claims(True)
 
-        faithfulness(FakeJudge({"faithfulness": handler}), "la respuesta", ["uno", "dos"])
-        assert "[2] dos" in seen[0].user
+        faithfulness(
+            FakeJudge({"faithfulness": handler}),
+            "la respuesta",
+            [CTX, Context(rank=2, source="b.pdf", text="dos")],
+        )
+        assert "[2] (b.pdf)\ndos" in seen[0].user
         assert "la respuesta" in seen[0].user
 
 
