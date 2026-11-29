@@ -123,6 +123,7 @@ El juez debe devolver JSON validado con Pydantic e incluir una justificación br
 
 Casos concretados en el paso 5:
 - `faithfulness` se mide contra **todos** los contextos devueltos, no solo los k primeros, porque el generador los vio todos.
+- Cada contexto se pasa al juez con el nombre de su archivo (y la página si la hay), igual que chatbot-rag se lo pasa al generador. Sin ese dato, el juez no puede atribuir un fragmento como "Tiempo de respuesta…: 30 minutos", que no nombra a la empresa, a la oferta de TechnoRack de la que procede (prompt v3).
 - Una respuesta sin afirmaciones factuales (por ejemplo, "No tengo esa información") no recibe nota de `faithfulness`: la métrica no aplica, y contarla como 1 inflaría la media. Su juicio se guarda igualmente.
 - **Abstenciones (auditoría del 2026-11-29):** antes de medir la fidelidad, el juez de abstención decide si la respuesta se abstiene, ahora en todas las preguntas y no solo en las que no tienen respuesta. Si se abstiene, la fidelidad no se puntúa ni se pregunta, y el informe lo registra como omitida. Antes se confiaba en que el prompt de fidelidad no contara "No tengo esa información" como afirmación, pero al repetir la evaluación el juez puntuó esa misma respuesta unas veces como no aplicable y otras con 0. La nota de `abstention` sigue calculándose solo en las preguntas sin respuesta.
 - `faithfulness` también se calcula en preguntas sin respuesta: si el sistema se inventa algo, debe penalizarse.
