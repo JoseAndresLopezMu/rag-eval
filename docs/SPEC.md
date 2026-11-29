@@ -40,12 +40,12 @@ Una pregunta por línea:
   "evidence": [
     {
       "source": "pliego_tecnico_madrimasd_S_2026_003.pdf",
-      "page": 7,
+      "page": 8,
       "quote": "Creación y mantenimiento de cuentas de usuario para la nube"
     },
     {
       "source": "pliego_tecnico_madrimasd_S_2026_003.pdf",
-      "page": 7,
+      "page": 8,
       "quote": "Servicio de recuperación de datos"
     }
   ]
@@ -53,6 +53,7 @@ Una pregunta por línea:
 ```
 
 - `evidence` lista los fragmentos del documento original que justifican la respuesta. Puede haber varios.
+- `page` es opcional e informativo: la relevancia no lo usa (4.3). En un PDF es el número de página del archivo (1 = portada), no el que aparece impreso al pie; en el pliego difieren en una unidad porque la portada no está numerada.
 - `answerable: false` marca preguntas cuya respuesta no está en los documentos. Sirven para comprobar que el sistema se abstiene en lugar de inventar. No tienen `evidence`.
 
 ### 4.2 Ejecución (`run.jsonl`)
@@ -64,7 +65,7 @@ Lo que devolvió el sistema evaluado para cada pregunta:
   "id": "q001",
   "answer": "El pliego exige ISO 27001 y ...",
   "contexts": [
-    {"rank": 1, "source": "pliego_tecnico_madrimasd_S_2026_003.pdf", "page": 7, "text": "..."}
+    {"rank": 1, "source": "pliego_tecnico_madrimasd_S_2026_003.pdf", "page": 8, "text": "..."}
   ],
   "latency_ms": 2140
 }
