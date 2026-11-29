@@ -10,3 +10,4 @@ dist/
 runs/
 reports/
 data/REVISION.md
+.coverage
