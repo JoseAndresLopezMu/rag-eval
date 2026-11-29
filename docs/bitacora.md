@@ -160,3 +160,5 @@ Errores propios durante el cambio:
 - Un test de la caché que simulaba un cambio de versión escribiendo `"2"` a mano dejó de tener sentido al pasar el prompt a la versión 2; ahora usa siempre una versión distinta de la actual.
 
 Pendiente: revisión del dataset.
+
+**Corrección posterior (mismo día):** el fallo de q25, que el agente había atribuido al juez ("marca como no respaldado '30 minutos', que está literal en el texto"), era un error de rag-eval. El fragmento dice "30 minutos" pero nunca nombra a TechnoRack: la empresa solo aparece en el nombre del archivo, que chatbot-rag pasa al generador y rag-eval no pasaba al juez. Con el juez sin ese dato, la afirmación "TechnoRack ofrece 30 minutos" no se podía respaldar. Se detectó al comprobar el fragmento antes de seguir culpando al juez. Ahora cada contexto llega al juez con su archivo (prompt v3), y q25 pasa de 0,33 a 1,0 sin cambios en las otras preguntas de ofertas. **Aprendizaje:** antes de atribuir un fallo al LLM, hay que comprobar que recibió la misma información que el sistema evaluado.
