@@ -129,10 +129,15 @@ Casos concretados en el paso 5:
 ### 5.3 Agregados e intervalos
 
 - Media de cada métrica sobre todas las preguntas aplicables.
-- Intervalo de confianza del 95 % por bootstrap (2000 remuestreos, semilla fija).
+- Intervalo de confianza del 95 %:
+  - **Intervalo de Wilson** cuando todas las notas de la métrica son 0 o 1 (`hit@k`, `correctness`, `abstention` y cualquier otra que resulte binaria), porque entonces la media es una proporción.
+  - **Bootstrap percentil** (2000 remuestreos, semilla fija) en el resto.
+  - El informe guarda el método usado en cada métrica.
 - En una comparación entre dos ejecuciones se usa un bootstrap pareado sobre las diferencias por pregunta. Si el intervalo de la diferencia incluye 0, el informe la marca como "no concluyente".
 
 Con unas 30 preguntas, muchas diferencias pequeñas no serán concluyentes. Prefiero que el informe lo diga a presentar como mejora algo que es ruido.
+
+**Por qué Wilson (auditoría del 2026-11-29).** La primera versión usaba bootstrap para todo. Simulándolo con proporciones conocidas, los intervalos del 95 % cubrían el valor real el 95-97 % de las veces con aciertos del 50-80 %, pero solo el 78 % con un acierto real del 95 % y 30 preguntas, y el 42 % con 10 preguntas. Si un sistema acierta todas las preguntas, el bootstrap da `[1, 1]`, una certeza que una muestra pequeña no permite. Con Wilson, la cobertura en el mismo caso sube al 93 %, y "3 de 3" da `[0,44, 1,00]`. La comparación pareada se mantiene en bootstrap: en la misma simulación dio un 4-5 % de falsos positivos y detectó una mejora real de +0,20 en el 88 % de los casos con 30 preguntas.
 
 ## 6. Juez LLM
 
