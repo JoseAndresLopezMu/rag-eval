@@ -144,7 +144,19 @@ Revisión manual de las 27 notas de corrección del juez: coincido en 24. Las ot
 - **q15:** el juez acierta (la respuesta está incompleta porque el fragmento se corta).
 - **q06:** el chatbot corrigió en silencio la errata del pliego y el juez lo aceptó.
 
-**Pendiente de decisión:**
-- intervalo de Wilson para las métricas binarias (cambia la SPEC 5.3);
-- regla fija para no puntuar la fidelidad de una abstención;
-- revisión del dataset.
+**Decisión:** el agente planteó las dos correcciones con datos de la simulación y de la repetición del juez, y elegí:
+- **Intervalo de Wilson para las métricas binarias.** Las continuas y las diferencias siguen con bootstrap.
+- **Regla fija para las abstenciones.** El juez de abstención se consulta primero en todas las preguntas y, si la respuesta se abstiene, la fidelidad no se puntúa. Se descartó la alternativa de añadir un ejemplo al prompt, porque seguiría dependiendo de que el LLM obedeciera, que es justo lo que había fallado.
+
+**Resultado al volver a evaluar el borrador con el juez real:**
+- Las 7 abstenciones se detectan (coinciden al 100 % con las respuestas "No tengo esa información") y su fidelidad se omite. q16 y q24 tenían antes un 0 injusto.
+- Ninguna nota de corrección cambia.
+- La fidelidad media pasa de 0,89 a 0,97.
+- La abstención (3 de 3) pasa de `[1,00, 1,00]` a `[0,44, 1,00]`.
+- En la simulación con la función real del informe, la cobertura con 30 preguntas y un acierto del 95 % sube del 78 % al 93,5 %.
+
+Errores propios durante el cambio:
+- Otro valor esperado escrito a ojo en un test (Wilson 21/27); se comprobó a mano con la fórmula antes de corregirlo.
+- Un test de la caché que simulaba un cambio de versión escribiendo `"2"` a mano dejó de tener sentido al pasar el prompt a la versión 2; ahora usa siempre una versión distinta de la actual.
+
+Pendiente: revisión del dataset.
