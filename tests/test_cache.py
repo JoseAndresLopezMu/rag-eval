@@ -44,7 +44,7 @@ def test_different_prompt_model_or_version_misses(tmp_path: Path) -> None:
     judge = CachedJudge(inner, tmp_path)
     judge.ask(prompts.correctness("q", "other answer", "r"), CorrectnessJudgement)
     judge.ask(
-        Prompt(base.name, "2", base.system, base.user),
+        Prompt(base.name, base.version + "-next", base.system, base.user),
         CorrectnessJudgement,
     )
     assert len(inner.calls) == 2

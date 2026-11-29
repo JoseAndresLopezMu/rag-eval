@@ -4,7 +4,7 @@ from rag_eval.judge.base import Prompt
 
 # Bump when any prompt text changes: the version is part of the cache key and
 # is recorded in reports, so scores from different prompts are never mixed.
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 
 _JSON_ONLY = "Respond with a single JSON object and nothing else."
 
@@ -48,9 +48,9 @@ def abstention(question: str, answer: str) -> Prompt:
         name="abstention",
         version=PROMPT_VERSION,
         system=(
-            "The question cannot be answered from the available documents. Decide whether "
-            "the answer abstains: it says the information is not available, without "
-            "providing a substantive answer anyway. "
+            "Decide whether the answer abstains: it says the information is not available "
+            "in the documents, without providing a substantive answer anyway. An answer "
+            "that gives the requested information, even partly, does not abstain. "
             f"{_JSON_ONLY} Format: "
             '{"rationale": "one sentence", "abstained": true}'
         ),

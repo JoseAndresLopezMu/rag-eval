@@ -180,7 +180,7 @@ class TestReportWithJudge:
     def test_answer_without_claims_has_no_faithfulness_score(self) -> None:
         q3 = judged_report(fake_judge()).questions[2]
         assert "faithfulness" not in q3.scores
-        assert q3.judgements["faithfulness"] == {"claims": []}
+        assert q3.judgements["faithfulness"] == {"skipped": "the answer abstains"}
 
     def test_judgements_are_kept_for_auditing(self) -> None:
         q1 = judged_report(fake_judge()).questions[0]
@@ -227,3 +227,52 @@ def test_aggregates_record_the_interval_method() -> None:
     assert agg["mrr@2"].method == "bootstrap"  # 1.0 and 0.5 are not a proportion
     assert agg["hit@2"].ci_high == 1.0
     assert agg["hit@2"].ci_low < 1.0
+
+
+def misbehaving_judge() -> FakeJudge:
+    # Scores "No tengo esa información" as an unsupported claim, as the real
+    # judge did in some runs. The abstention check must keep it out of the report.
+    return FakeJudge(
+        {
+            "faithfulness": lambda p: {"claims": [{"claim": "No tengo", "supported": False}]},
+            "correctness": lambda p: {"correct": False, "rationale": "r"},
+            "abstention": lambda p: {"abstained": "No tengo" in p.user, "rationale": "r"},
+        }
+    )
+
+
+class TestAbstentionGuard:
+    def run(self, judge: FakeJudge) -> Report:
+        abstaining = (
+            RunItem(id="q1", answer="No tengo esa información."),
+            answer("q2", "soporte in situ a usuarios"),
+            RunItem(id="q3", answer="El presupuesto de marketing es 5.000 euros."),
+        )
+        return build_report(DATASET, abstaining, CONFIG, "d" * 64, "r" * 64, judge=judge)
+
+    def test_abstaining_answer_gets_no_faithfulness_score(self) -> None:
+        judge = misbehaving_judge()
+        q1 = self.run(judge).questions[0]
+        assert "faithfulness" not in q1.scores
+        assert q1.judgements["faithfulness"] == {"skipped": "the answer abstains"}
+        assert q1.scores["correctness"] == 0.0
+        faithfulness_calls = [p for p in judge.calls if p.name == "faithfulness"]
+        assert all("No tengo" not in p.user for p in faithfulness_calls)
+
+    def test_abstention_is_only_scored_for_unanswerable_questions(self) -> None:
+        q1, q2, q3 = self.run(misbehaving_judge()).questions
+        assert "abstention" not in q1.scores and "abstention" not in q2.scores
+        assert q1.judgements["abstention"] == {"abstained": True, "rationale": "r"}
+        assert q3.scores["abstention"] == 0.0
+
+    def test_unanswerable_question_answered_anyway_is_judged_for_faithfulness(self) -> None:
+        q3 = self.run(misbehaving_judge()).questions[2]
+        assert q3.scores["faithfulness"] == 0.0
+
+
+def test_abstention_prompt_does_not_assume_the_question_is_unanswerable() -> None:
+    from rag_eval.judge import prompts
+
+    p = prompts.abstention("q", "a")
+    assert "cannot be answered" not in p.system
+    assert prompts.PROMPT_VERSION == "2"

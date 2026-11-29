@@ -164,7 +164,7 @@ def test_judge_scores_are_added_and_cached(tmp_path: Path, monkeypatch: pytest.M
         {
             "faithfulness": lambda p: {"claims": [{"claim": "c", "supported": True}]},
             "correctness": lambda p: {"correct": True, "rationale": "r"},
-            "abstention": lambda p: {"abstained": True, "rationale": "r"},
+            "abstention": lambda p: {"abstained": "No tengo" in p.user, "rationale": "r"},
         },
         model="fake-model",
     )

@@ -83,23 +83,34 @@ def _retrieval(item: DatasetItem, answer: RunItem, config: EvalConfig) -> dict[s
 def _generation(
     item: DatasetItem, answer: RunItem, judge: Judge
 ) -> tuple[dict[str, float], dict[str, JsonValue]]:
-    # Faithfulness is judged against every returned context, not only the top k:
-    # the generator saw all of them.
-    results: dict[str, generation.Scored[Any]] = {
-        "faithfulness": generation.faithfulness(
+    abstention = generation.abstention(judge, item.question, answer.answer)
+    results: dict[str, generation.Scored[Any]] = {}
+    judgements: dict[str, JsonValue] = {"abstention": abstention.judgement.model_dump(mode="json")}
+
+    # An abstention makes no claims, so faithfulness does not apply. Deciding it
+    # here instead of trusting the faithfulness prompt matters: the judge scored
+    # the same "no information" answer as 0 in some runs and skipped it in others.
+    if abstention.judgement.abstained:
+        judgements["faithfulness"] = {"skipped": "the answer abstains"}
+    else:
+        # Judged against every returned context, not only the top k: the
+        # generator saw all of them.
+        results["faithfulness"] = generation.faithfulness(
             judge, answer.answer, [c.text for c in answer.contexts]
         )
-    }
+
     if item.answerable:
         results["correctness"] = generation.correctness(
             judge, item.question, answer.answer, item.reference_answer
         )
     else:
-        results["abstention"] = generation.abstention(judge, item.question, answer.answer)
+        results["abstention"] = abstention
 
     scores = {name: r.score for name, r in results.items() if r.score is not None}
-    judgements: dict[str, JsonValue] = {
-        name: r.judgement.model_dump(mode="json") for name, r in results.items()
+    judgements |= {
+        name: r.judgement.model_dump(mode="json")
+        for name, r in results.items()
+        if name != "abstention"
     }
     return scores, judgements
 
