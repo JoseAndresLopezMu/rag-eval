@@ -123,3 +123,28 @@ Prueba de humo con `openai/gpt-oss-120b` y 3 preguntas con texto literal del pli
 - En Vercel, puse una clave de Groq nueva y `GROQ_MODEL`, y conecté el proyecto con GitHub.
 - En GitHub, limité la app de Vercel a acceder solo a `chatbot-rag`, en lugar de a todos mis repositorios.
 - Al ejecutar yo la evaluación con juez, pegué por error el texto de ejemplo del comando (`gsk_aquí_tu_clave_completa`) como clave. rag-eval se rompía con un traceback de `httpx` (`UnicodeEncodeError` por la "í") en vez de dar un mensaje claro. Se añadió primero el test que lo reproduce y luego el arreglo: la clave se valida al crear el juez, los espacios de alrededor del copiado se ignoran y el mensaje de error nunca muestra la clave. **Aprendizaje:** las instrucciones con huecos para rellenar invitan a este error, así que es mejor pedir la clave de forma interactiva (`read -s`).
+
+## Auditoría antes del paso 7 (2026-11-29)
+
+Pedí comprobar a fondo que todo lo construido hasta ahora fuera correcto antes de seguir. El agente hizo una auditoría por capas:
+
+| Prueba | Resultado |
+|---|---|
+| Cobertura de tests (pytest-cov, de forma temporal) | 97 %. Las líneas sin probar eran rutas de error y la omisión silenciosa de métricas al comparar informes con y sin juez. Con 11 tests nuevos sube al 99 %: solo quedan dos `raise` inalcanzables. |
+| Pruebas de propiedades (hypothesis, de forma temporal, ~10.000 casos) | Las 8 se cumplen: métricas en [0, 1], `mrr`/`recall`/`precision` ≤ `hit`, aumentar k no empeora, normalización idempotente, cobertura monótona, umbral monótono, comparación antisimétrica, ida y vuelta por JSON. |
+| Simulación del bootstrap | La comparación pareada da un 4-5 % de falsos positivos (lo esperado) y detecta una mejora real de +0,20 en el 88 % de los casos con 30 preguntas. **Pero los intervalos de métricas binarias fallan cerca de 1**: con un acierto real del 95 % y 30 preguntas solo cubren el valor real el 78 % de las veces, porque si acierta todo el intervalo es `[1, 1]`. Con el intervalo de Wilson, 93 %. |
+| Recálculo independiente de las métricas (`difflib` en lugar del algoritmo propio) | Coincidencia exacta en las 27 preguntas y las 4 métricas. |
+| Regla de relevancia en los casos frontera reales | Las 3 decisiones con cobertura parcial (25-35 %) son correctas: portada, índice y un fragmento que se corta antes de la cifra. |
+| Casos límite de chatbot-rag en producción | 5 de 5: la ruta de cálculo devuelve `contexts` vacío, `"true"` como texto no activa la opción, `sources` cuadra con `contexts` y las preguntas de seguimiento se reformulan. |
+| Reproducibilidad | Sin juez, el informe es idéntico byte a byte. Con juez desde caché, solo cambia `git_commit`, como debe. |
+| Consistencia del juez (60 llamadas repetidas sin caché) | Corrección 27/27 y abstención 3/3 idénticas. Fidelidad 25/27: las dos diferencias son abstenciones que unas veces no se puntúan y otras reciben 0. |
+
+Revisión manual de las 27 notas de corrección del juez: coincido en 24. Las otras tres:
+- **q08:** el error está en el borrador del dataset (la referencia exige más de lo que pregunta la pregunta).
+- **q15:** el juez acierta (la respuesta está incompleta porque el fragmento se corta).
+- **q06:** el chatbot corrigió en silencio la errata del pliego y el juez lo aceptó.
+
+**Pendiente de decisión:**
+- intervalo de Wilson para las métricas binarias (cambia la SPEC 5.3);
+- regla fija para no puntuar la fidelidad de una abstención;
+- revisión del dataset.
