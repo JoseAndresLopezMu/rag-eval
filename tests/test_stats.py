@@ -2,7 +2,14 @@ from dataclasses import astuple
 
 import pytest
 
-from rag_eval.stats import Estimate, bootstrap_ci, mean, paired_bootstrap_diff
+from rag_eval.stats import (
+    Estimate,
+    bootstrap_ci,
+    interval,
+    mean,
+    paired_bootstrap_diff,
+    wilson_ci,
+)
 
 
 def test_mean() -> None:
@@ -78,3 +85,42 @@ class TestPairedBootstrapDiff:
     def test_lengths_must_match(self) -> None:
         with pytest.raises(ValueError, match="differ in length"):
             paired_bootstrap_diff([1.0], [1.0, 0.0])
+
+
+class TestWilsonCI:
+    @pytest.mark.parametrize(
+        ("successes", "n", "low", "high"),
+        [
+            (5, 10, 0.2366, 0.7634),  # textbook value
+            (3, 3, 0.4385, 1.0),
+            (0, 10, 0.0, 0.2775),
+            (21, 27, 0.5924, 0.8939),  # checked by hand: centre 0.7432 +- 0.1508
+        ],
+    )
+    def test_known_values(self, successes: int, n: int, low: float, high: float) -> None:
+        est = wilson_ci([1.0] * successes + [0.0] * (n - successes))
+        assert est.mean == pytest.approx(successes / n)
+        assert (est.ci_low, est.ci_high) == pytest.approx((low, high), abs=1e-4)
+        assert est.n == n
+
+    def test_all_successes_do_not_claim_certainty(self) -> None:
+        est = wilson_ci([1.0] * 30)
+        assert est.ci_high == 1.0
+        assert est.ci_low < 0.9
+
+    def test_only_accepts_binary_values(self) -> None:
+        with pytest.raises(ValueError, match="0 or 1"):
+            wilson_ci([1.0, 0.5])
+        with pytest.raises(ValueError, match="empty"):
+            wilson_ci([])
+
+
+@pytest.mark.parametrize(
+    ("values", "method"),
+    [([1.0, 0.0, 1.0], "wilson"), ([1.0, 1.0], "wilson"), ([0.5, 1.0], "bootstrap")],
+)
+def test_interval_picks_wilson_for_proportions(values: list[float], method: str) -> None:
+    est, used = interval(values)
+    assert used == method
+    expected = wilson_ci(values) if method == "wilson" else bootstrap_ci(values)
+    assert est == expected

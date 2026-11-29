@@ -1,4 +1,4 @@
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints, model_validator
 
@@ -61,6 +61,7 @@ class MetricEstimate(_Model):
     ci_low: float
     ci_high: float
     n: Annotated[int, Field(ge=1)]
+    method: Literal["bootstrap", "wilson"] = "bootstrap"
 
 
 class QuestionResult(Record):

@@ -21,7 +21,7 @@ from rag_eval.models import (
     RunItem,
 )
 from rag_eval.relevance import covers
-from rag_eval.stats import bootstrap_ci, paired_bootstrap_diff
+from rag_eval.stats import interval, paired_bootstrap_diff
 
 
 class ReportError(ValueError):
@@ -135,9 +135,9 @@ def _aggregate(
     result = {}
     for name in _metric_names(questions):
         values = [q.scores[name] for q in questions if name in q.scores]
-        est = bootstrap_ci(values, config.confidence, config.resamples, config.seed)
+        est, method = interval(values, config.confidence, config.resamples, config.seed)
         result[name] = MetricEstimate(
-            mean=est.mean, ci_low=est.ci_low, ci_high=est.ci_high, n=est.n
+            mean=est.mean, ci_low=est.ci_low, ci_high=est.ci_high, n=est.n, method=method
         )
     return result
 
@@ -236,7 +236,9 @@ def render_comparison(
     lines += [
         "",
         "A difference is `better` or `worse` only when its whole interval is above or "
-        "below zero; otherwise it may be noise and is marked `inconclusive`.",
+        "below zero; otherwise it may be noise and is marked `inconclusive`. "
+        "Metrics whose scores are all 0 or 1 use Wilson intervals; the rest, and every "
+        "difference, use bootstrap.",
         "",
     ]
     return "\n".join(lines)

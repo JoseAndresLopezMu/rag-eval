@@ -1,6 +1,8 @@
+import math
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
+from statistics import NormalDist
 
 DEFAULT_RESAMPLES = 2000
 DEFAULT_SEED = 0
@@ -45,6 +47,37 @@ def bootstrap_ci(
         ci_high=_percentile(means, 1 - tail),
         n=n,
     )
+
+
+def wilson_ci(values: Sequence[float], confidence: float = 0.95) -> Estimate:
+    """Wilson score interval for a proportion (every value is 0 or 1).
+
+    Unlike the percentile bootstrap it does not collapse to [1, 1] when every
+    question succeeds, which would claim certainty a small sample cannot give.
+    """
+    if not values:
+        raise ValueError("wilson interval of an empty sequence")
+    if any(v not in (0.0, 1.0) for v in values):
+        raise ValueError("wilson interval needs values that are 0 or 1")
+    n = len(values)
+    p = sum(values) / n
+    z = NormalDist().inv_cdf(1 - (1 - confidence) / 2)
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return Estimate(mean=p, ci_low=max(0.0, centre - half), ci_high=min(1.0, centre + half), n=n)
+
+
+def interval(
+    values: Sequence[float],
+    confidence: float = 0.95,
+    resamples: int = DEFAULT_RESAMPLES,
+    seed: int = DEFAULT_SEED,
+) -> tuple[Estimate, str]:
+    """Wilson when the scores are a proportion, percentile bootstrap otherwise."""
+    if values and all(v in (0.0, 1.0) for v in values):
+        return wilson_ci(values, confidence), "wilson"
+    return bootstrap_ci(values, confidence, resamples, seed), "bootstrap"
 
 
 def paired_bootstrap_diff(

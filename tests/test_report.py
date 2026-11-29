@@ -140,7 +140,9 @@ def test_render_comparison_markdown() -> None:
     md = render_comparison(compare_reports(base, cand), "semantic", "hybrid", base)
     assert md.startswith("# hybrid vs semantic\n")
     assert "| Metric | semantic | hybrid | Difference | Verdict |" in md
-    assert "| hit@2 | 0.00 [0.00, 0.00] (n=2) | 1.00 [1.00, 1.00] (n=2) " in md
+    # Wilson for 0/2 and 2/2: upper 3.84/5.84 = 0.66, lower 2/5.84 = 0.34.
+    assert "| hit@2 | 0.00 [0.00, 0.66] (n=2) | 1.00 [0.34, 1.00] (n=2) " in md
+    assert "Wilson" in md
     assert "+1.00 [+1.00, +1.00] (n=2) | better |" in md
 
 
@@ -217,3 +219,11 @@ def test_reports_with_different_questions_are_not_comparable() -> None:
     b = a.model_copy(update={"questions": a.questions[:2]})
     with pytest.raises(ReportError, match="different questions"):
         compare_reports(a, b)
+
+
+def test_aggregates_record_the_interval_method() -> None:
+    agg = report(GOOD_RUN).aggregates
+    assert agg["hit@2"].method == "wilson"
+    assert agg["mrr@2"].method == "bootstrap"  # 1.0 and 0.5 are not a proportion
+    assert agg["hit@2"].ci_high == 1.0
+    assert agg["hit@2"].ci_low < 1.0
