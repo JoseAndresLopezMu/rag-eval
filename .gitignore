@@ -9,3 +9,4 @@ dist/
 .rag_eval_cache/
 runs/
 reports/
+data/REVISION.md
