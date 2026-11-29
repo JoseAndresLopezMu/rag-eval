@@ -140,3 +140,12 @@ def test_surrounding_whitespace_from_copy_paste_is_ignored() -> None:
     client = httpx.Client(transport=httpx.MockTransport(handler))
     GroqJudge("  gsk_abc\n", client=client).ask(PROMPT, CorrectnessJudgement)
     assert sent == ["Bearer gsk_abc"]
+
+
+def test_network_failure_after_retries_is_reported() -> None:
+    judge, requests, sleeps = make_judge([httpx.ConnectError("down")] * 3)
+    with pytest.raises(JudgeError, match="Groq request failed"):
+        judge.ask(PROMPT, CorrectnessJudgement)
+    assert len(requests) == 3
+    assert sleeps == [1.0, 2.0]
+    assert judge.model == "m"

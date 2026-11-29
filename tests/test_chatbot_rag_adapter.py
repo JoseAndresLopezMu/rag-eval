@@ -103,3 +103,17 @@ def test_collect_keeps_order_and_reports_progress() -> None:
     runs = client.collect(items, on_progress=seen.append)
     assert [r.id for r in runs] == ["q0", "q1", "q2"]
     assert seen == runs
+
+
+def test_network_failure_after_retries_is_reported() -> None:
+    client, requests, _ = make_client([httpx.ConnectError("down")] * 3)
+    with pytest.raises(AdapterError, match=r"q1: request to .* failed"):
+        client.answer(ITEM)
+    assert len(requests) == 3
+
+
+@pytest.mark.parametrize("payload", [{"contexts": []}, {"answer": None, "contexts": []}, ["x"]])
+def test_response_without_answer_is_rejected(payload: object) -> None:
+    client, _, _ = make_client([httpx.Response(200, json=payload)])
+    with pytest.raises(AdapterError, match="no 'answer' string"):
+        client.answer(ITEM)

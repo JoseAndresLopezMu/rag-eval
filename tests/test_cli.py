@@ -243,3 +243,62 @@ def test_collect_writes_run_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert result.exit_code == 0, result.output
     assert "q2: 0 contexts, 5 ms" in result.output
     assert [json.loads(line)["id"] for line in out.read_text().splitlines()] == ["q1", "q2"]
+
+
+def test_collect_reports_bad_dataset_and_adapter_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from rag_eval.adapters.chatbot_rag import AdapterError
+
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text('{"id": "q1"}\n', encoding="utf-8")
+    args = ["collect", "--url", "https://bot.example/api", "--out", str(tmp_path / "r.jsonl")]
+    result = runner.invoke(app, [*args, "--dataset", str(bad)])
+    assert result.exit_code == 1
+    assert "bad.jsonl:1 (id=q1)" in result.output
+
+    class FailingClient:
+        def __init__(self, url: str) -> None: ...
+
+        def collect(self, items: object, on_progress: Any) -> list[RunItem]:
+            raise AdapterError("q1: chatbot-rag returned 500: boom")
+
+    monkeypatch.setattr("rag_eval.cli.ChatbotRagClient", FailingClient)
+    dataset = write_jsonl(tmp_path / "dataset.jsonl", DATASET)
+    result = runner.invoke(app, [*args, "--dataset", str(dataset)])
+    assert result.exit_code == 1
+    assert "error: q1: chatbot-rag returned 500: boom" in result.output
+    assert not (tmp_path / "r.jsonl").exists()
+
+
+def test_check_quotes_reports_corrupt_source(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "oferta.docx").write_bytes(b"not a zip")
+    rows: list[dict[str, object]] = [
+        {
+            "id": "q1",
+            "question": "?",
+            "reference_answer": "r",
+            "evidence": [
+                {"source": "oferta.docx", "quote": "uno dos tres cuatro cinco seis siete ocho"}
+            ],
+        }
+    ]
+    dataset = write_jsonl(tmp_path / "d.jsonl", rows)
+    result = runner.invoke(
+        app, ["check-quotes", "--dataset", str(dataset), "--sources-dir", str(tmp_path / "docs")]
+    )
+    assert result.exit_code == 1
+    assert "not a readable DOCX" in result.output
+
+
+def test_git_commit_is_none_outside_a_repository(monkeypatch: pytest.MonkeyPatch) -> None:
+    import subprocess
+
+    from rag_eval import cli
+
+    def no_git(*args: object, **kwargs: object) -> None:
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(subprocess, "run", no_git)
+    assert cli._git_commit() is None

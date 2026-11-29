@@ -203,3 +203,17 @@ class TestReportWithJudge:
     def test_judged_report_survives_json_round_trip(self) -> None:
         r = judged_report(fake_judge())
         assert Report.model_validate_json(r.model_dump_json()) == r
+
+
+def test_metrics_missing_from_one_report_are_left_out_of_the_comparison() -> None:
+    judged = judged_report(fake_judge())
+    plain = report(GOOD_RUN)
+    metrics = {r.metric for r in compare_reports(judged, plain)}
+    assert metrics == {"hit@2", "recall@2", "precision@2", "mrr@2"}
+
+
+def test_reports_with_different_questions_are_not_comparable() -> None:
+    a = report(GOOD_RUN)
+    b = a.model_copy(update={"questions": a.questions[:2]})
+    with pytest.raises(ReportError, match="different questions"):
+        compare_reports(a, b)

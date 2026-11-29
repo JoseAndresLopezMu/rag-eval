@@ -81,3 +81,13 @@ def test_load_sources_reads_txt_next_to_pdf_and_docx(tmp_path: Path) -> None:
 def test_pdf_without_extracted_text_is_not_loaded(tmp_path: Path) -> None:
     (tmp_path / "pliego.pdf").write_bytes(b"%PDF-1.7 binary")
     assert load_sources(tmp_path, {"pliego.pdf"}) == {}
+
+
+def test_corrupt_docx_is_reported(tmp_path: Path) -> None:
+    import pytest
+
+    from rag_eval.adapters.sources import SourceError
+
+    (tmp_path / "oferta.docx").write_bytes(b"not a zip")
+    with pytest.raises(SourceError, match="not a readable DOCX"):
+        load_sources(tmp_path, {"oferta.docx"})
