@@ -162,3 +162,17 @@ Errores propios durante el cambio:
 Pendiente: revisión del dataset.
 
 **Corrección posterior (mismo día):** el fallo de q25, que el agente había atribuido al juez ("marca como no respaldado '30 minutos', que está literal en el texto"), era un error de rag-eval. El fragmento dice "30 minutos" pero nunca nombra a TechnoRack: la empresa solo aparece en el nombre del archivo, que chatbot-rag pasa al generador y rag-eval no pasaba al juez. Con el juez sin ese dato, la afirmación "TechnoRack ofrece 30 minutos" no se podía respaldar. Se detectó al comprobar el fragmento antes de seguir culpando al juez. Ahora cada contexto llega al juez con su archivo (prompt v3), y q25 pasa de 0,33 a 1,0 sin cambios en las otras preguntas de ofertas. **Aprendizaje:** antes de atribuir un fallo al LLM, hay que comprobar que recibió la misma información que el sistema evaluado.
+
+## Revisión del dataset (2026-11-30)
+
+El agente preparó una hoja de revisión (`data/REVISION.md`, fuera del repositorio) con las 30 preguntas, la respuesta del chatbot, las notas del juez y 8 avisos. **Delegué la revisión en el agente**: aplicó sus propias recomendaciones, así que el dataset no ha tenido una revisión humana pregunta a pregunta. Lo dejo escrito porque cambia cuánto fiarse de las referencias.
+
+Decisiones:
+- **q08:** la referencia añadía requisitos que no son experiencia (conocimientos de seguridad y soporte a organismos públicos) y el juez suspendía una respuesta correcta por omitirlos. Se acota a "experiencia demostrable superior a cinco años en la gestión de equipos TIC y formación específica". La respuesta pasa a correcta.
+- **q06:** se mantiene. El pliego dice "tiempo máximo de respuesta" donde quiere decir resolución (la respuesta ya tiene su propio límite de 1 hora). El chatbot lo corrige en silencio: la corrección es 1, pero la fidelidad es 0, porque atribuye al pliego una palabra que no dice. Es un caso real de documento con erratas y se queda como tal.
+- **q14, q22 y q25:** se mantienen. Las referencias con varios datos (q14), una suma (q22) y la comparación entre las tres ofertas (q25) se comprobaron contra los documentos.
+- **q16, q21 y q24:** se mantienen. Fallan porque la búsqueda no encuentra el fragmento, que es justo lo que la herramienta debe detectar.
+
+La CI comprueba ahora que las 32 citas son literales y tienen al menos 8 palabras.
+
+**Resultado con el dataset final:** corrección 0,741 [0,553, 0,868], antes 0,704. El resto de métricas no cambia.
