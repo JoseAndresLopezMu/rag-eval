@@ -21,3 +21,5 @@ jobs:
         run: uv run mypy src tests
       - name: Tests
         run: uv run pytest
+      - name: Dataset quotes
+        run: uv run rag-eval check-quotes --dataset data/dataset.jsonl --sources-dir data/sources
