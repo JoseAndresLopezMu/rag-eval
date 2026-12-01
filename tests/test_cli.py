@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 from rag_eval import __version__
 from rag_eval.cli import app
 from rag_eval.judge.fake import FakeJudge
-from rag_eval.models import Report, RunItem
+from rag_eval.models import EvalConfig, JudgeInfo, QuestionResult, Report, RunItem
 
 runner = CliRunner()
 
@@ -302,3 +302,65 @@ def test_git_commit_is_none_outside_a_repository(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(subprocess, "run", no_git)
     assert cli._git_commit() is None
+
+
+def judged_report(path: Path) -> Path:
+    report = Report(
+        rag_eval_version="0",
+        git_commit=None,
+        dataset_sha256="d" * 64,
+        run_sha256="r" * 64,
+        config=EvalConfig(),
+        judge=JudgeInfo(model="m", prompt_version="3"),
+        aggregates={},
+        questions=(
+            QuestionResult(id="q1", answerable=True, scores={"correctness": 1.0}),
+            QuestionResult(id="q2", answerable=True, scores={"correctness": 0.0}),
+        ),
+    )
+    path.write_text(report.model_dump_json(), encoding="utf-8")
+    return path
+
+
+def test_calibrate_prints_agreement(tmp_path: Path) -> None:
+    labels = write_jsonl(
+        tmp_path / "labels.jsonl",
+        [{"id": "q1", "correct": True}, {"id": "q2", "correct": True}],
+    )
+    report = judged_report(tmp_path / "r.json")
+    result = runner.invoke(app, ["calibrate", "--labels", str(labels), "--report", str(report)])
+    assert result.exit_code == 0, result.output
+    assert "| correctness | 2 | 0.50 [" in result.output
+    assert "Disagreements on correctness: q2" in result.output
+
+
+def test_calibrate_writes_file(tmp_path: Path) -> None:
+    labels = write_jsonl(tmp_path / "labels.jsonl", [{"id": "q1", "correct": True}])
+    out = tmp_path / "out" / "calibration.md"
+    args = [
+        "calibrate",
+        "--labels",
+        str(labels),
+        "--report",
+        str(judged_report(tmp_path / "r.json")),
+    ]
+    result = runner.invoke(app, [*args, "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "# Judge calibration" in out.read_text(encoding="utf-8")
+
+
+def test_calibrate_rejects_report_without_judge(tmp_path: Path) -> None:
+    report = evaluate(tmp_path, "nojudge", "x")
+    labels = write_jsonl(tmp_path / "labels.jsonl", [{"id": "q1", "correct": True}])
+    result = runner.invoke(app, ["calibrate", "--labels", str(labels), "--report", str(report)])
+    assert result.exit_code == 1
+    assert "error: the report has no judge scores" in result.output
+    assert "Traceback" not in result.output
+
+
+def test_calibrate_reports_bad_label_line(tmp_path: Path) -> None:
+    labels = write_jsonl(tmp_path / "labels.jsonl", [{"id": "q1"}])
+    report = judged_report(tmp_path / "r.json")
+    result = runner.invoke(app, ["calibrate", "--labels", str(labels), "--report", str(report)])
+    assert result.exit_code == 1
+    assert "labels.jsonl:1 (id=q1)" in result.output

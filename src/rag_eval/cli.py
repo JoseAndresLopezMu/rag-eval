@@ -8,8 +8,9 @@ import typer
 
 from rag_eval import __version__
 from rag_eval.adapters.chatbot_rag import AdapterError, ChatbotRagClient
-from rag_eval.adapters.jsonl import DataFileError, read_dataset, read_run
+from rag_eval.adapters.jsonl import DataFileError, read_dataset, read_labels, read_run
 from rag_eval.adapters.sources import SourceError, load_sources
+from rag_eval.calibration import CalibrationError, calibrate, render_calibration
 from rag_eval.judge.base import JudgeError
 from rag_eval.judge.cache import CachedJudge
 from rag_eval.judge.groq import DEFAULT_MODEL, GroqJudge
@@ -110,6 +111,30 @@ def compare(
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(markdown, encoding="utf-8")
         typer.echo(f"Comparison written to {out}")
+
+
+@app.command("calibrate")
+def calibrate_command(
+    labels: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="Human labels JSONL.")],
+    report: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Report built with --judge.")
+    ],
+    out: Annotated[Path | None, typer.Option(help="Write the Markdown table here.")] = None,
+) -> None:
+    """Measure how often the judge agrees with human labels."""
+    try:
+        parsed = Report.model_validate_json(report.read_text(encoding="utf-8"))
+        rows = calibrate(read_labels(labels), parsed)
+    except (ValueError, DataFileError, CalibrationError) as e:
+        _fail(str(e))
+
+    markdown = render_calibration(rows, parsed)
+    if out is None:
+        typer.echo(markdown)
+    else:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(markdown, encoding="utf-8")
+        typer.echo(f"Calibration written to {out}")
 
 
 @app.command()

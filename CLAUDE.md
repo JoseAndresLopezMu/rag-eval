@@ -10,13 +10,14 @@ Instrucciones para el agente que trabaja en este repositorio.
 
 ```
 src/rag_eval/
-  models.py        # Formatos Pydantic: Record, DatasetItem, Evidence, RunItem, Context, Report
+  models.py        # Formatos Pydantic: Record, DatasetItem, Evidence, RunItem, Context, Label, Report
   relevance.py     # Regla de cobertura cita/contexto (SPEC 4.3)
   metrics/
     retrieval.py   # hit@k, recall@k, precision@k, mrr
     generation.py  # faithfulness, correctness, abstention (usan un Judge)
   stats.py         # Agregados y bootstrap (simple y pareado)
   quotes.py        # Comprueba que las citas del dataset son literales
+  calibration.py   # Acuerdo juez-humano: exactitud y kappa de Cohen (SPEC 6.1)
   judge/
     base.py        # Protocolo Judge y modelos de salida
     groq.py        # GroqJudge (httpx contra la API compatible con OpenAI)
@@ -33,7 +34,7 @@ tests/
 data/              # Dataset y etiquetas manuales
 ```
 
-Flujo: `check-quotes` (validar el dataset), `collect` (adaptador → run.jsonl), `evaluate` (dataset + run → informe), `compare` (dos informes → Markdown).
+Flujo: `check-quotes` (validar el dataset), `collect` (adaptador → run.jsonl), `evaluate` (dataset + run → informe), `compare` (dos informes → Markdown), `calibrate` (etiquetas humanas + informe con juez → acuerdo).
 
 Las métricas son funciones puras: reciben modelos y devuelven números. Toda la E/S (ficheros, red) vive en `adapters/`, `judge/groq.py` y `cli.py`.
 
@@ -50,6 +51,7 @@ uv run rag-eval evaluate --dataset d.jsonl --run r.jsonl --out report.json [--ju
 uv run rag-eval compare a.json b.json
 uv run rag-eval collect --dataset d.jsonl --url https://host/api --out r.jsonl
 uv run rag-eval check-quotes --dataset d.jsonl --sources-dir documentos/
+uv run rag-eval calibrate --labels data/labels.jsonl --report report.json
 ```
 
 `--judge` llama a Groq (necesita `GROQ_API_KEY`) y guarda las respuestas en `.rag_eval_cache/`. Los tests nunca lo usan.
