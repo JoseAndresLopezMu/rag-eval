@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from rag_eval.models import Context, DatasetItem, Evidence, RunItem
+from rag_eval.models import Context, DatasetItem, Evidence, Label, RunItem
 
 EVIDENCE = {"source": "pliego.pdf", "page": 7, "quote": "certificación ISO/IEC 27001"}
 
@@ -80,3 +80,17 @@ class TestRunItem:
     def test_negative_latency_is_rejected(self) -> None:
         with pytest.raises(ValidationError):
             RunItem(id="q001", answer="x", latency_ms=-1)
+
+
+class TestLabel:
+    def test_either_verdict_is_enough(self) -> None:
+        assert Label(id="q1", correct=False).faithful is None
+        assert Label(id="q1", faithful=True).correct is None
+
+    def test_needs_at_least_one_verdict(self) -> None:
+        with pytest.raises(ValidationError, match="'correct', 'faithful' or both"):
+            Label(id="q1", note="sin decidir")
+
+    def test_rejects_unknown_fields(self) -> None:
+        with pytest.raises(ValidationError, match="corect"):
+            Label.model_validate({"id": "q1", "corect": True})

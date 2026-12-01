@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from rag_eval.models import DatasetItem, Record, RunItem
+from rag_eval.models import DatasetItem, Label, Record, RunItem
 
 
 class DataFileError(ValueError):
@@ -16,6 +16,10 @@ def read_dataset(path: Path) -> tuple[DatasetItem, ...]:
 
 def read_run(path: Path) -> tuple[RunItem, ...]:
     return _read(path, RunItem)
+
+
+def read_labels(path: Path) -> tuple[Label, ...]:
+    return _read(path, Label)
 
 
 def _read[M: Record](path: Path, model: type[M]) -> tuple[M, ...]:

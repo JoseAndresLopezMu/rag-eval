@@ -56,6 +56,20 @@ class RunItem(Record):
         return self
 
 
+class Label(Record):
+    """A human verdict on one answer, used to calibrate the judge (SPEC 6.1)."""
+
+    correct: bool | None = None
+    faithful: bool | None = None
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def _has_a_verdict(self) -> Self:
+        if self.correct is None and self.faithful is None:
+            raise ValueError("a label needs 'correct', 'faithful' or both")
+        return self
+
+
 class MetricEstimate(_Model):
     mean: float
     ci_low: float
