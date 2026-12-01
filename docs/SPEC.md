@@ -156,9 +156,24 @@ Con unas 30 preguntas, muchas diferencias pequeñas no serán concluyentes. Pref
 
 Un juez LLM también se equivoca. Para saber cuánto:
 
-1. Etiqueto a mano unas 20 respuestas (`faithfulness` y `correctness`) en `labels.jsonl`.
-2. `rag-eval calibrate` ejecuta el juez sobre las mismas respuestas y calcula el acuerdo (exactitud y kappa de Cohen).
+1. Etiqueto a mano unas 20 respuestas en `data/labels.jsonl`, sin ver antes la nota del juez.
+2. `rag-eval calibrate` compara mis etiquetas con las notas del juez y calcula el acuerdo (exactitud y kappa de Cohen).
 3. El README mostrará ese acuerdo junto a los resultados, para que se sepa cuánto pesan las notas del juez.
+
+Formato de `labels.jsonl` (una línea por pregunta; cada campo es opcional, pero al menos uno debe existir):
+
+```json
+{"id": "q03", "correct": true, "faithful": true, "note": "texto libre, opcional"}
+```
+
+- `correct`: la respuesta contiene lo esencial de la referencia y no la contradice (el mismo criterio que el juez de `correctness`).
+- `faithful`: todo lo que afirma la respuesta está respaldado por los contextos recuperados. Se compara con `faithfulness == 1` del juez. Es más grueso que la fracción de afirmaciones, pero es lo que una persona puede etiquetar con fiabilidad. Las preguntas sin `faithfulness` (abstenciones o respuestas sin afirmaciones) se excluyen de esa comparación.
+
+**Las notas del juez salen del informe de `evaluate`, no de una llamada nueva.** El informe ya guarda el modelo y la versión del prompt, así que la calibración mide exactamente el juez que produjo las métricas y se puede repetir sin clave de API. Una etiqueta cuyo `id` no esté en el informe, o un informe sin juez, es un error.
+
+Salida, por métrica: n, exactitud con intervalo de Wilson, kappa de Cohen, matriz de confusión e ids en desacuerdo. Kappa corrige el acuerdo por azar, pero con pocas etiquetas y una clase muy mayoritaria (casi todas las respuestas fieles) puede salir bajo con una exactitud alta; por eso se muestran las dos y la matriz. Si las dos partes ponen siempre la misma clase, kappa no está definido y se muestra como "n/a".
+
+Muestra: 20 de las 27 preguntas con respuesta, elegidas al azar con semilla fija antes de etiquetar. Así no se eligen solo los casos fáciles o los dudosos.
 
 ## 7. Sistemas evaluados (adaptadores)
 
@@ -217,7 +232,7 @@ Observaciones al restaurarlo:
 rag-eval collect --target chatbot-rag --dataset data/dataset.jsonl --out runs/hybrid.jsonl
 rag-eval evaluate --dataset data/dataset.jsonl --run runs/hybrid.jsonl --out reports/hybrid.json
 rag-eval compare reports/semantic.json reports/hybrid.json --out reports/comparison.md
-rag-eval calibrate --labels data/labels.jsonl
+rag-eval calibrate --labels data/labels.jsonl --report reports/hybrid.json
 rag-eval check-quotes --dataset data/dataset.jsonl --sources-dir documents/
 ```
 
