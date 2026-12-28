@@ -205,5 +205,29 @@ La CI comprueba ahora que las 32 citas son literales y tienen al menos 8 palabra
 - En las cuatro respuestas sin información (q12, q13, q16 y q24) y en la que elige la oferta equivocada (q21) coincidimos.
 - **Conclusión:** el juez de corrección coincide con el criterio humano en 18 de 20 casos (kappa 0,76, acuerdo sustancial), y cuando discrepa es **más estricto**, nunca más generoso. Por eso la corrección medida es, como mucho, una estimación algo pesimista.
 
+**Decisión:** el juez de corrección se da por fiable para el paso 8, indicando en el README que es algo más estricto con las respuestas incompletas. No se cambia el prompt.
+
+## Paso 8 - Evaluación de chatbot-rag y README (2026-12-28)
+
+**Implementación:**
+- La evaluación real es `reports/dataset-v1.json`: chatbot-rag en producción, búsqueda híbrida, k = 5, las 30 preguntas del dataset revisado y el juez real. No se repitió la recogida porque el informe ya corresponde al dataset final (los hashes del dataset y de la ejecución coinciden con los ficheros).
+- **Análisis de errores**, cruzando la recuperación con la corrección en las 27 preguntas con respuesta:
+
+  | Caso | Preguntas |
+  |---|---|
+  | Encuentra la evidencia y responde bien | 20 |
+  | Encuentra la evidencia, pero la respuesta queda incompleta (q15) | 1 |
+  | No la encuentra y se abstiene (q12, q13, q16, q24) | 4 |
+  | No la encuentra y responde incompleta (q18) o equivocada (q21) | 2 |
+
+  - Seis de los siete fallos son de recuperación: cuando la evidencia llega al generador, acierta 20 de 21.
+  - q21 es fiel pero incorrecta: responde con lo que dicen los fragmentos recibidos, pero la búsqueda no trajo la oferta más barata.
+  - La única respuesta no fiel (q06) corrige una errata del pliego.
+- La mediana de latencia es de 12 segundos por pregunta (máximo, 24 segundos).
+- README con los resultados y sus intervalos, el acuerdo del juez, el análisis de errores, el uso, "Cómo lo construí" y las limitaciones.
+
+**Revisión:**
+<!-- Pendiente del autor: README antes de subirlo -->
+
 **Decisión:**
-<!-- Pendiente del autor: dar el juez de corrección por fiable para el paso 8 -->
+<!-- Pendiente: siguiente iteración (mejorar la recuperación y medirla con compare) o dar el proyecto por cerrado -->
