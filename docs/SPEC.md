@@ -254,7 +254,7 @@ Cada paso termina con tests en verde, se revisa antes de subirse y se anota en `
 
 | Paso | Contenido |
 |---|---|
-| 1 | Especificación, `CLAUDE.md` y bitácora (sin código) |
+| 1 | Especificación, guía de desarrollo (`CONTRIBUTING.md`) y bitácora (sin código) |
 | 2 | Estructura del proyecto, modelos Pydantic de dataset y ejecución, CI con GitHub Actions |
 | 3 | Regla de relevancia y métricas de recuperación |
 | 4 | Informe, agregados, bootstrap y comando `compare` |

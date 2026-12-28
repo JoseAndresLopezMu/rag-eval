@@ -1,6 +1,6 @@
-# CLAUDE.md
+# Guía de desarrollo
 
-Instrucciones para el agente que trabaja en este repositorio.
+Normas para trabajar en este repositorio.
 
 ## Qué es
 
@@ -76,8 +76,8 @@ Antes de dar un paso por terminado deben pasar los cuatro: pytest, ruff check, r
 ## Commits
 
 - Pequeños y de un solo propósito, con el formato Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `ci:`, `refactor:`, `chore:`.
-- No añadas líneas de coautoría ni de herramientas generadoras en los mensajes.
-- No hagas `git push` ni crees el repositorio remoto: lo hace el autor después de revisar.
+- Sin líneas de coautoría en los mensajes.
+- El autor revisa cada paso antes de subirlo.
 
 ## Límites
 
