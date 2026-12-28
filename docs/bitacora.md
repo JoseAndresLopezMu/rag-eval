@@ -193,8 +193,17 @@ La CI comprueba ahora que las 32 citas son literales y tienen al menos 8 palabra
 - Se preparó una hoja de etiquetado local (`data/ETIQUETADO.md`, fuera de git) con 20 preguntas elegidas al azar (semilla 20261228) entre las 27 con nota de corrección del informe `reports/dataset-v1.json`. Para cada pregunta muestra la referencia, la respuesta del chatbot y los fragmentos recuperados, **sin las notas del juez**, para no condicionar las etiquetas.
 - La guía de desarrollo pasa a llamarse `CONTRIBUTING.md` y la bitácora se reescribió en forma impersonal, sin cambiar los hechos.
 
-**Revisión:**
-<!-- Pendiente del autor: etiquetar las 20 preguntas de data/ETIQUETADO.md -->
+**Revisión (2026-12-28):** etiqueté a mano la corrección de las 20 respuestas (`data/labels.jsonl`), comparando cada respuesta con la referencia y **sin ver las notas del juez**. En q15 y q18 pedí que se me confirmara, porque eran respuestas incompletas, y las di por buenas: lo que dicen es cierto y cubre lo principal. La fidelidad no se etiquetó: habría que leer los cinco fragmentos de cada pregunta, así que solo se calibra la corrección.
+
+**Resultado de `rag-eval calibrate` contra `reports/dataset-v1.json`:**
+
+| Métrica | n | Exactitud (IC 95 %, Wilson) | Kappa de Cohen | Los dos sí | Los dos no | Yo sí, juez no | Juez sí, yo no |
+|---|---|---|---|---|---|---|---|
+| correctness | 20 | 0,90 [0,70, 0,97] | 0,76 | 13 | 5 | 2 | 0 |
+
+- Los únicos desacuerdos son **q15 y q18**, las dos respuestas incompletas: el juez las suspende porque les falta un elemento de la lista de la referencia, y yo las di por buenas.
+- En las cuatro respuestas sin información (q12, q13, q16 y q24) y en la que elige la oferta equivocada (q21) coincidimos.
+- **Conclusión:** el juez de corrección coincide con el criterio humano en 18 de 20 casos (kappa 0,76, acuerdo sustancial), y cuando discrepa es **más estricto**, nunca más generoso. Por eso la corrección medida es, como mucho, una estimación algo pesimista.
 
 **Decisión:**
-<!-- Pendiente: con el acuerdo medido, si el juez es fiable o hay que revisar su prompt antes del paso 8 -->
+<!-- Pendiente del autor: dar el juez de corrección por fiable para el paso 8 -->

@@ -1,0 +1,20 @@
+{"id": "q01", "correct": true}
+{"id": "q03", "correct": true}
+{"id": "q04", "correct": true}
+{"id": "q05", "correct": true}
+{"id": "q07", "correct": true}
+{"id": "q09", "correct": true}
+{"id": "q11", "correct": true}
+{"id": "q12", "correct": false}
+{"id": "q13", "correct": false}
+{"id": "q14", "correct": true}
+{"id": "q16", "correct": false}
+{"id": "q17", "correct": true}
+{"id": "q20", "correct": true}
+{"id": "q15", "correct": true, "note": "Incompleta (faltan recuperación de datos y soporte in situ); se da por buena."}
+{"id": "q18", "correct": true, "note": "Incompleta (falta MS SQL Server); se da por buena."}
+{"id": "q21", "correct": false}
+{"id": "q24", "correct": false}
+{"id": "q22", "correct": true}
+{"id": "q25", "correct": true}
+{"id": "q27", "correct": true}
