@@ -176,3 +176,25 @@ Decisiones:
 La CI comprueba ahora que las 32 citas son literales y tienen al menos 8 palabras.
 
 **Resultado con el dataset final:** corrección 0,741 [0,553, 0,868], antes 0,704. El resto de métricas no cambia.
+
+## Paso 7 - Calibración del juez (en curso, 2026-12-01 y 2026-12-28)
+
+**Implementación:**
+- SPEC 6.1: formato de las etiquetas humanas (`data/labels.jsonl`, con `correct` y `faithful` opcionales pero al menos uno) y salida de la calibración.
+- `Label` en `models.py` rechaza una etiqueta sin ningún veredicto.
+- `calibration.py` calcula, por métrica:
+  - exactitud con intervalo de Wilson;
+  - kappa de Cohen, o "n/a" si las dos partes ponen siempre la misma clase;
+  - matriz de confusión;
+  - ids en desacuerdo.
+- Las preguntas sin nota del juez (abstenciones o preguntas sin respuesta) se excluyen de esa métrica. Una etiqueta de una pregunta que no está en el informe es un error.
+- `rag-eval calibrate --labels … --report …` lee las notas del informe de `evaluate`, sin llamar otra vez al juez, así que no necesita clave y siempre mide el mismo juez que produjo las métricas.
+- 197 tests.
+- Se preparó una hoja de etiquetado local (`data/ETIQUETADO.md`, fuera de git) con 20 preguntas elegidas al azar (semilla 20261228) entre las 27 con nota de corrección del informe `reports/dataset-v1.json`. Para cada pregunta muestra la referencia, la respuesta del chatbot y los fragmentos recuperados, **sin las notas del juez**, para no condicionar las etiquetas.
+- La guía de desarrollo pasa a llamarse `CONTRIBUTING.md` y la bitácora se reescribió en forma impersonal, sin cambiar los hechos.
+
+**Revisión:**
+<!-- Pendiente del autor: etiquetar las 20 preguntas de data/ETIQUETADO.md -->
+
+**Decisión:**
+<!-- Pendiente: con el acuerdo medido, si el juez es fiable o hay que revisar su prompt antes del paso 8 -->
