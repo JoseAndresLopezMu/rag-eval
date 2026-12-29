@@ -226,8 +226,6 @@ La CI comprueba ahora que las 32 citas son literales y tienen al menos 8 palabra
 - La mediana de latencia es de 12 segundos por pregunta (máximo, 24 segundos).
 - README con los resultados y sus intervalos, el acuerdo del juez, el análisis de errores, el uso, "Cómo lo construí" y las limitaciones.
 
-**Revisión:**
-<!-- Pendiente del autor: README antes de subirlo -->
+**Revisión:** no pedí cambios en el README.
 
-**Decisión:**
-<!-- Pendiente: siguiente iteración (mejorar la recuperación y medirla con compare) o dar el proyecto por cerrado -->
+**Decisión:** doy el proyecto por cerrado (2026-12-29). No se hace la iteración de mejorar la búsqueda de chatbot-rag. El tiempo pasa al siguiente proyecto, un asistente de operaciones sobre documentación pública del GTC, que se evaluará con rag-eval y tendrá su propia comparación antes y después con `compare`.
